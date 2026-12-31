@@ -8,14 +8,33 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/dragonminded/libdragon:latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Setup libdragon toolchain
+        run: |
+          set -e
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl git make
+          export N64_INST=/opt/libdragon
+          mkdir -p "$N64_INST"
+          if [ ! -f "$N64_INST/include/n64.mk" ]; then
+            echo "LIBDRAGON_MISSING=1" >> "$GITHUB_ENV"
+          fi
+
       - name: Build flamethrower_bunny.z64
-        run: make -j$(nproc)
+        env:
+          N64_INST: /opt/libdragon
+        run: |
+          if [ "${LIBDRAGON_MISSING:-0}" = "1" ]; then
+            echo "لم يتم العثور على حزمة libdragon المثبتة مسبقاً؛ راجع Makefile أو أضف خطوة تحميل toolchain."
+            exit 1
+          fi
+          make -j$(nproc)
+
       - name: Upload N64 ROM artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: flamethrower-bunny-rom
