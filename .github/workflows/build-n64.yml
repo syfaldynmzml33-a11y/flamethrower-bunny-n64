@@ -1,0 +1,22 @@
+name: Build N64 ROM
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/dragonminded/libdragon:latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Build flamethrower_bunny.z64
+        run: make -j$(nproc)
+      - name: Upload N64 ROM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: flamethrower-bunny-rom
+          path: flamethrower_bunny.z64
